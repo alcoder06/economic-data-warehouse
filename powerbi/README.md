@@ -13,8 +13,8 @@ Get Data → Text/CSV, one query per file, from `data/gold/`:
 
 | File | Rename to | Rows |
 |---|---|---|
-| `fact_economic.csv` | `Fact` | 5,451 |
-| `dim_metric.csv` | `Metric` | 37 |
+| `fact_economic.csv` | `Fact` | 5,935 |
+| `dim_metric.csv` | `Metric` | 56 |
 | `dim_region.csv` | `Region` | 15 |
 | `dim_year.csv` | `Year` | 40 |
 | `fact_convergence.csv` | `Convergence` | 3 |
@@ -53,11 +53,11 @@ being scattered across the tables whose columns they happen to reference.
 ## The model
 
 ```
-              Region (15)                Metric (37)
+              Region (15)                Metric (56)
                    |                          |
            region_code                   metric_id
                    |                          |
-                   +------ Fact (5,451) ------+
+                   +------ Fact (5,935) ------+
                               |
                             year
                               |

@@ -3,8 +3,8 @@
 A data pipeline and Power BI report on Uzbekistan's economy, 1987 to 2025, built from
 the national statistics agency's open API and the World Bank.
 
-Twenty-one regional indicators and sixteen national ones go in. A 5,451-row star
-schema comes out, and the point of the whole thing is one column in it.
+Twenty-one regional indicators and thirty-five national ones go in. A 5,935-row fact
+table comes out, and the point of the whole thing is one column in it.
 
 ---
 
@@ -13,9 +13,9 @@ schema comes out, and the point of the whole thing is one column in it.
 Uzbekistan's nominal GDP rose **1,643 per cent** between 2010 and 2024.
 
 **91.3 per cent of that is the price level.** Real growth was 143 per cent — an
-economy that roughly tripled, not one that grew seventeenfold.
+economy about 2.4 times larger, not one that grew seventeenfold.
 
-That correction is not a footnote. It reverses two conclusions that look solid in the
+That correction is not a footnote. It changes conclusions that look solid in the
 published data:
 
 | | Nominal | Real |
@@ -23,13 +23,14 @@ published data:
 | GDP growth, 2010-2024 | +1,643% | +143% |
 | Growth in 2018 | +33.9% | +5.7% |
 | Correlation of GDP growth with investment growth | **+0.674** | **+0.036** |
-| Regional convergence, 2010-2024 | — | reverses in 2017 |
 
-The middle row is the one worth pausing on. The relationship between investment and
+The last row is the one worth pausing on. The relationship between investment and
 growth — the standard evidence that an expansion is investment-driven — is **+0.67**
 on the published series and **+0.04** once both are deflated. Both series are
 denominated in soums, and the soum lost most of its value over the period. Two series
-carrying the same inflation trend co-move whether or not either causes the other.
+carrying the same inflation trend co-move whether or not either causes the other. With only 14 annual
+observations, this shows that the nominal correlation is not evidence. It does not prove
+that investment has no effect.
 
 An earlier version of this repository reported that correlation as a headline finding.
 It was reproducible, correctly joined, and wrong.
@@ -67,7 +68,7 @@ tooling, and it is the entire difference between the two versions of this projec
 
 ```
 config/sources.json          21 stat.uz SDMX indicators, 14 regions + national, 2010-2026
-config/sources_worldbank.json  16 World Bank series, national, 1987-2025
+config/sources_worldbank.json  35 World Bank series, national, 1987-2025
         |
      bronze/     raw CSV as published, plus the .xlsx metadata card for each indicator
         |
@@ -95,7 +96,7 @@ python scripts/main_pipeline.py --steps download metadata worldbank transform go
 |---|---|---|
 | Grain | 14 regions + Republic total | Republic only |
 | Period | 2010-2026 | 1987-2025 |
-| Indicators | 21 | 16 |
+| Indicators | 21 | 35 |
 | Supplies | the regional detail | prices, population, the long run |
 
 Both land in one `dim_metric` and one `fact_economic`, separated by a `source` and a
@@ -141,10 +142,10 @@ conflated.
 **Nothing outside the soum series was deflated.** Deflating a dollar series by a soum
 deflator would be worse than leaving it nominal.
 
-**The deflated series reconciles with an independent benchmark.** Applying a deflator
-is easy; applying the right one is the question. So the deflated national GDP series
-is compared year by year against the World Bank's separately published real growth
-rate:
+**The deflated series reconciles with the World Bank's real growth rate.** The deflated
+national GDP series is compared year by year against the published real growth rate. This
+is a consistency check, not independent evidence: the deflator and the growth rate both
+come from the World Bank. What it catches is a wrong or misaligned deflator join:
 
 ```
 year   nominal   deflated   World Bank   gap
@@ -176,8 +177,7 @@ through the reform, and only one of them is measuring output.
 
 ### Regional convergence ran until 2016, then reversed
 
-Measured properly — on real values, per head — Uzbekistan's regions were converging
-and then stopped.
+Measured per head, Uzbekistan's regions were converging and then stopped.
 
 | Period | β | p | Verdict |
 |---|---|---|---|
@@ -191,11 +191,14 @@ full-period regression would conclude the country has no convergence dynamics at
 Sigma-convergence and the Gini agree on both the direction and the 2016/17 turning
 point.
 
-Measurement choice decides the answer here too. On nominal GDP *levels* the Gini
-drifts 0.275 → 0.328 and reads as slow structural change. On real GDP *per capita* it
-falls 0.215 → 0.191 to 2016 and then climbs to 0.325 — a different shape, with the
-turning point in it. The levels measure is substantially counting which regions are
-populous and how much the price level moved.
+What matters here is measuring per head, not deflating. On GDP *levels* the Gini moves
+0.275 → 0.264 → 0.328 (2010, 2016, 2024). On GDP *per capita* it moves
+0.215 → 0.191 → 0.325, a much sharper rise. The levels measure partly counts which
+regions are populous.
+
+Deflation does not affect this result. One national deflator divides every region by the
+same number in a given year, so the Gini is identical in nominal and real terms, and the
+convergence slope does not change either.
 
 ### The long view
 
@@ -289,5 +292,5 @@ DDL · stat.uz SDMX API · World Bank Open Data API
 - [Statistics Agency of the Republic of Uzbekistan](https://siat.stat.uz/) — SDMX open
   data, 21 regional indicators. Indicator codes and methodology links are preserved in
   `dim_metric`.
-- [World Bank Open Data](https://data.worldbank.org/country/uzbekistan) — 16 national
+- [World Bank Open Data](https://data.worldbank.org/country/uzbekistan) — 35 national
   series including the GDP deflator that makes the rest of it interpretable.
